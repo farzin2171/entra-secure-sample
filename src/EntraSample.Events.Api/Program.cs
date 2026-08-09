@@ -1,0 +1,75 @@
+using System.Text.Json.Serialization;
+using Autofac;
+using Autofac.Extensions.DependencyInjection;
+using EntraSample.Events.Api.Middleware;
+using EntraSample.Events.Data.Modules;
+using EntraSample.Events.Data.Seeding;
+using EntraSample.Events.Services.Modules;
+using FluentValidation;
+using FluentValidation.AspNetCore;
+using Microsoft.AspNetCore.Mvc;
+using Scalar.AspNetCore;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Autofac is the composition root. Layer registrations live in each layer's own module
+// (Constitution Article V); Program.cs never touches ApplicationDbContext (Article II).
+builder.Host.UseServiceProviderFactory(new AutofacServiceProviderFactory());
+builder.Host.ConfigureContainer<ContainerBuilder>(container =>
+{
+    container.RegisterModule(new RepositoryModule(
+        builder.Configuration["Events:DatabaseName"] ?? "EntraSampleEvents"));
+    container.RegisterModule(new ServiceModule());
+});
+
+builder.Services.AddControllers()
+    .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(
+        // Statuses travel as "draft" / "published" / "cancelled" per the API contract.
+        new JsonStringEnumConverter(System.Text.Json.JsonNamingPolicy.CamelCase)));
+builder.Services.AddFluentValidationAutoValidation();
+builder.Services.AddValidatorsFromAssemblyContaining<Program>();
+
+// FluentValidation auto-validation reports through ModelState, so the [ApiController]
+// automatic 400 must carry the same problem `type` as exceptions mapped by the middleware —
+// one consistent error shape for every failure (FR-017, Constitution Article VII).
+builder.Services.Configure<ApiBehaviorOptions>(options =>
+    options.InvalidModelStateResponseFactory = context =>
+    {
+        var problem = new ValidationProblemDetails(context.ModelState)
+        {
+            Status = StatusCodes.Status400BadRequest,
+            Type = ProblemDetailsExceptionMiddleware.ProblemTypeBase + "validation-error",
+            Title = "One or more validation errors occurred",
+        };
+
+        return new BadRequestObjectResult(problem)
+        {
+            ContentTypes = { "application/problem+json" },
+        };
+    });
+builder.Services.AddOpenApi();
+
+var app = builder.Build();
+
+// FR-018: the catalogue is demonstrable immediately. Seeding runs through the Data layer's
+// seeder — Program.cs never touches ApplicationDbContext (Constitution Article II).
+using (var scope = app.Services.CreateScope())
+{
+    await scope.ServiceProvider.GetRequiredService<EventProgramSeeder>().SeedAsync();
+}
+
+app.UseMiddleware<ProblemDetailsExceptionMiddleware>();
+
+// FR-019: the machine-readable OpenAPI document and the interactive Scalar page.
+app.MapOpenApi();
+app.MapScalarApiReference();
+
+app.MapControllers();
+
+app.Run();
+
+/// <summary>
+/// Api layer: the composition root's marker type, so
+/// <c>WebApplicationFactory&lt;Program&gt;</c> can host the app in integration tests.
+/// </summary>
+public partial class Program;
