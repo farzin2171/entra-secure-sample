@@ -1,0 +1,290 @@
+openapi: 3.0.3
+info:
+  title: Event Programs API
+  description: >
+    System of record for an organization's event programs (conferences, workshops,
+    webinars). Phase 1 of the EntraSample series — unauthenticated by design; Phase 3
+    adds Entra ID protection without changing this contract's shapes.
+  version: 1.0.0
+
+servers:
+  - url: /api
+
+tags:
+  - name: EventPrograms
+    description: Create, browse, update, transition, and delete event programs.
+
+paths:
+  /event-programs:
+    get:
+      tags: [EventPrograms]
+      operationId: listEventPrograms
+      summary: Browse the catalogue, ordered by start date descending.
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/EventProgramStatus'
+          description: Filter to a single status. Unrecognised values yield 400 listing valid values.
+        - name: search
+          in: query
+          required: false
+          schema: { type: string }
+          description: Case-insensitive substring match on title or location.
+        - name: page
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, default: 1 }
+          description: 1-based page number. Pages past the end return an empty item list.
+        - name: pageSize
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: One page of the catalogue.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedEventProgramResponse'
+        '400':
+          $ref: '#/components/responses/ValidationProblem'
+    post:
+      tags: [EventPrograms]
+      operationId: createEventProgram
+      summary: Create a program. It is recorded as a draft.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateEventProgramRequest'
+      responses:
+        '201':
+          description: Created. `Location` header points at the new program.
+          headers:
+            Location:
+              schema: { type: string, format: uri }
+              description: Address of the created program.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventProgramResponse'
+        '400':
+          $ref: '#/components/responses/ValidationProblem'
+
+  /event-programs/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ProgramId'
+    get:
+      tags: [EventPrograms]
+      operationId: getEventProgram
+      summary: Retrieve a single program by its identifier.
+      responses:
+        '200':
+          description: The program's full details.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventProgramResponse'
+        '404':
+          $ref: '#/components/responses/NotFoundProblem'
+    put:
+      tags: [EventPrograms]
+      operationId: updateEventProgram
+      summary: Replace the editable details of a program that is not cancelled.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateEventProgramRequest'
+      responses:
+        '204': { description: Updated. Modification timestamp advanced. }
+        '400':
+          $ref: '#/components/responses/ValidationProblem'
+        '404':
+          $ref: '#/components/responses/NotFoundProblem'
+        '409':
+          $ref: '#/components/responses/StateConflictProblem'
+    delete:
+      tags: [EventPrograms]
+      operationId: deleteEventProgram
+      summary: Permanently remove a program (any status).
+      responses:
+        '204': { description: Deleted. Subsequent requests for this id yield 404. }
+        '404':
+          $ref: '#/components/responses/NotFoundProblem'
+
+  /event-programs/{id}/publish:
+    parameters:
+      - $ref: '#/components/parameters/ProgramId'
+    post:
+      tags: [EventPrograms]
+      operationId: publishEventProgram
+      summary: Transition a draft program to published.
+      description: >
+        Separate endpoint (not a PATCH on status) so Phase 3 can gate publishing on its own
+        Entra ID scope without reshaping the API.
+      responses:
+        '204': { description: Published. }
+        '404':
+          $ref: '#/components/responses/NotFoundProblem'
+        '409':
+          $ref: '#/components/responses/StateConflictProblem'
+
+  /event-programs/{id}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/ProgramId'
+    post:
+      tags: [EventPrograms]
+      operationId: cancelEventProgram
+      summary: Transition a draft or published program to cancelled.
+      description: Cancelled programs remain visible in the catalogue but are read-only.
+      responses:
+        '204': { description: Cancelled. }
+        '404':
+          $ref: '#/components/responses/NotFoundProblem'
+        '409':
+          $ref: '#/components/responses/StateConflictProblem'
+
+components:
+  parameters:
+    ProgramId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+      description: The program's unique identifier.
+
+  schemas:
+    EventProgramStatus:
+      type: string
+      enum: [draft, published, cancelled]
+      description: Lifecycle status. Governs which changes are permitted.
+
+    CreateEventProgramRequest:
+      type: object
+      required: [title, location, capacity, startsAt, endsAt]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 2000
+        location:
+          type: string
+          minLength: 1
+          maxLength: 200
+        capacity:
+          type: integer
+          minimum: 1
+          maximum: 100000
+        startsAt:
+          type: string
+          format: date-time
+          description: Must not be in the past at creation time.
+        endsAt:
+          type: string
+          format: date-time
+          description: Must be strictly after startsAt.
+
+    UpdateEventProgramRequest:
+      type: object
+      required: [title, location, capacity, startsAt, endsAt]
+      description: >
+        Full replacement of editable details. Same field constraints as creation, except a
+        startsAt in the past is permitted on update (the program may already be underway).
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 2000
+        location:
+          type: string
+          minLength: 1
+          maxLength: 200
+        capacity:
+          type: integer
+          minimum: 1
+          maximum: 100000
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+          description: Must be strictly after startsAt.
+
+    EventProgramResponse:
+      type: object
+      required: [id, title, location, capacity, startsAt, endsAt, status, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        description: { type: string }
+        location: { type: string }
+        capacity: { type: integer }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        status:
+          $ref: '#/components/schemas/EventProgramStatus'
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    PagedEventProgramResponse:
+      type: object
+      required: [items, page, pageSize, totalCount, totalPages]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventProgramResponse'
+        page: { type: integer }
+        pageSize: { type: integer }
+        totalCount: { type: integer }
+        totalPages: { type: integer }
+
+    ProblemDetails:
+      type: object
+      description: RFC 7807 problem document. The single error shape for every failure (FR-017).
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items: { type: string }
+          description: Present on validation failures — maps each failing field to its messages.
+
+  responses:
+    ValidationProblem:
+      description: Invalid input. `errors` names each failing field.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    NotFoundProblem:
+      description: No program exists with the given identifier.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    StateConflictProblem:
+      description: >
+        The program's current status forbids this operation (e.g. publishing a published
+        program, editing a cancelled one). Distinct from validation failure.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'

@@ -1,0 +1,65 @@
+# Event Programs API — all seven endpoints in demo order:
+# create → browse → get → update → publish → cancel → delete.
+#
+# Start the API first (dotnet run --project src/EntraSample.Events.Api), set @host to the
+# address it prints, then run the requests top to bottom. After "Create", paste the id from
+# the response into @id.
+
+@host = https://localhost:7281
+@id = 00000000-0000-0000-0000-000000000000
+
+### 1. Create a program (recorded as a draft; note the Location header)
+POST {{host}}/api/event-programs
+Content-Type: application/json
+
+{
+  "title": "Architecture Deep Dive",
+  "description": "A hands-on walkthrough of the four-layer sample.",
+  "location": "Montreal HQ, Room 4B",
+  "capacity": 40,
+  "startsAt": "2027-10-01T13:00:00-04:00",
+  "endsAt": "2027-10-01T17:00:00-04:00"
+}
+
+### 2. Browse the catalogue (newest-starting first, paged; try status= and search= too)
+GET {{host}}/api/event-programs?page=1&pageSize=10
+
+### 2b. Filter by status and free text (case-insensitive match on title or location)
+GET {{host}}/api/event-programs?status=published&search=summit
+
+### 3. Get one program by id
+GET {{host}}/api/event-programs/{{id}}
+
+### 4. Update its details (204; a cancelled program would answer 409)
+PUT {{host}}/api/event-programs/{{id}}
+Content-Type: application/json
+
+{
+  "title": "Architecture Deep Dive (extended)",
+  "description": "Now with an extra hour of Q&A.",
+  "location": "Montreal HQ, Auditorium",
+  "capacity": 80,
+  "startsAt": "2027-10-01T13:00:00-04:00",
+  "endsAt": "2027-10-01T18:00:00-04:00"
+}
+
+### 5. Publish the draft (204; publishing again would answer 409 state-conflict)
+POST {{host}}/api/event-programs/{{id}}/publish
+
+### 6. Cancel it (204; it stays visible in the catalogue but becomes read-only)
+POST {{host}}/api/event-programs/{{id}}/cancel
+
+### 7. Delete it permanently (204; a second delete would answer 404)
+DELETE {{host}}/api/event-programs/{{id}}
+
+### Bonus: every failure is an RFC 7807 problem document — try an invalid create
+POST {{host}}/api/event-programs
+Content-Type: application/json
+
+{
+  "title": "",
+  "location": "Nowhere",
+  "capacity": 0,
+  "startsAt": "2027-10-01T17:00:00-04:00",
+  "endsAt": "2027-10-01T13:00:00-04:00"
+}
