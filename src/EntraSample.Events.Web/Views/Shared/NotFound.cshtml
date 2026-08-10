@@ -1,0 +1,14 @@
+@*
+    Web layer: the program-not-found surface (FR-115). Actionable — a way back to the
+    catalogue — and free of any exception or API detail (FR-116).
+*@
+@{
+    ViewData["Title"] = "Not found";
+}
+<div class="text-center py-5">
+    <h1 class="display-6">That program could not be found</h1>
+    <p class="lead text-body-secondary">
+        It may have been deleted, or the address may be out of date.
+    </p>
+    <a class="btn btn-primary" asp-controller="EventPrograms" asp-action="Index">Back to the catalogue</a>
+</div>

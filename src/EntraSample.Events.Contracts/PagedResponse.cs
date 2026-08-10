@@ -1,4 +1,4 @@
-namespace EntraSample.Events.Api.Contracts;
+namespace EntraSample.Events.Contracts;
 
 /// <summary>
 /// Api layer: one page of a catalogue listing with its paging metadata (FR-005). A request

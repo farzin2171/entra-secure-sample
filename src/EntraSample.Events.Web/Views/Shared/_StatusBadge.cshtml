@@ -1,0 +1,17 @@
+@model EventProgramStatusDto
+@*
+    Web layer: one badge per lifecycle status (FR-101). The status is conveyed by the label
+    text, not colour alone.
+*@
+@switch (Model)
+{
+    case EventProgramStatusDto.Draft:
+        <span class="badge text-bg-secondary">Draft</span>
+        break;
+    case EventProgramStatusDto.Published:
+        <span class="badge text-bg-success">Published</span>
+        break;
+    case EventProgramStatusDto.Cancelled:
+        <span class="badge text-bg-danger">Cancelled</span>
+        break;
+}

@@ -1,4 +1,4 @@
-using EntraSample.Events.Api.Contracts;
+using EntraSample.Events.Contracts;
 using EntraSample.Events.Domain.Entities;
 using FluentValidation;
 

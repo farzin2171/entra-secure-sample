@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <ItemGroup>
+    <ProjectReference Include="..\EntraSample.Events.Contracts\EntraSample.Events.Contracts.csproj" />
     <ProjectReference Include="..\EntraSample.Events.Services\EntraSample.Events.Services.csproj" />
     <ProjectReference Include="..\EntraSample.Events.Domain\EntraSample.Events.Domain.csproj" />
   </ItemGroup>

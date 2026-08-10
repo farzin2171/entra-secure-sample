@@ -1,0 +1,39 @@
+@*
+    Web layer: the single page chrome. Bootstrap 5 is served from a local copy in
+    wwwroot/lib/bootstrap — no CDN, no build step (Constitution Article IX, research R3). The
+    navbar stays expanded at every width so navigation needs no JavaScript (FR-119, FR-121);
+    _UserNav is the region reserved for the signed-in user (FR-120).
+*@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - Event Programs</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" />
+</head>
+<body class="d-flex flex-column min-vh-100">
+    <header>
+        <nav class="navbar navbar-expand bg-body-tertiary border-bottom mb-4">
+            <div class="container">
+                <a class="navbar-brand" asp-controller="EventPrograms" asp-action="Index">Event Programs</a>
+                <div class="navbar-nav ms-auto">
+                    <partial name="_UserNav" />
+                </div>
+            </div>
+        </nav>
+    </header>
+    <main role="main" class="container flex-grow-1 pb-4">
+        <partial name="_Alerts" />
+        @RenderBody()
+    </main>
+    <footer class="border-top py-3 text-body-secondary">
+        <div class="container">
+            <small>EntraSample &mdash; Phase 2: Event Programs Web Client</small>
+        </div>
+    </footer>
+    <script src="~/lib/bootstrap/js/bootstrap.bundle.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,4 +1,5 @@
-using EntraSample.Events.Api.Contracts;
+using EntraSample.Events.Api.Mapping;
+using EntraSample.Events.Contracts;
 using EntraSample.Events.Domain.Enums;
 using EntraSample.Events.Services.Interfaces;
 using Microsoft.AspNetCore.Mvc;
@@ -46,7 +47,7 @@ public class EventProgramsController : ControllerBase
             status, request.Search, request.Page, request.PageSize, cancellationToken);
 
         return Ok(new PagedResponse<EventProgramResponse>(
-            result.Items.Select(EventProgramResponse.FromDomain).ToList(),
+            result.Items.Select(EventProgramResponseMapper.ToResponse).ToList(),
             result.Page,
             result.PageSize,
             result.TotalCount,
@@ -65,7 +66,7 @@ public class EventProgramsController : ControllerBase
     {
         var program = await _service.GetByIdAsync(id, cancellationToken);
 
-        return Ok(EventProgramResponse.FromDomain(program));
+        return Ok(EventProgramResponseMapper.ToResponse(program));
     }
 
     /// <summary>Creates a program. It is recorded as a draft.</summary>
@@ -90,7 +91,7 @@ public class EventProgramsController : ControllerBase
         return CreatedAtAction(
             nameof(GetById),
             new { id = program.Id },
-            EventProgramResponse.FromDomain(program));
+            EventProgramResponseMapper.ToResponse(program));
     }
 
     /// <summary>Replaces the editable details of a program that is not cancelled.</summary>

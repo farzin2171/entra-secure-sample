@@ -1,4 +1,4 @@
-namespace EntraSample.Events.Api.Contracts;
+namespace EntraSample.Events.Contracts;
 
 /// <summary>
 /// Api layer: the request body for replacing a program's editable details (FR-009). Same field

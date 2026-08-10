@@ -1,0 +1,12 @@
+/* Web layer: the sample's own styles. Bootstrap carries the design system (research R3);
+   this file holds only what Bootstrap does not. */
+
+html {
+    font-size: 14px;
+}
+
+@media (min-width: 768px) {
+    html {
+        font-size: 16px;
+    }
+}

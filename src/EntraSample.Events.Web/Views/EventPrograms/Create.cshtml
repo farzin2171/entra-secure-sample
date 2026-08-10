@@ -1,0 +1,23 @@
+@model EventProgramFormViewModel
+@*
+    Web layer: the create form (FR-107). A plain POST with an anti-forgery token from the form
+    tag helper (FR-117); on a 400 the action redisplays this same view with the coordinator's
+    input preserved and the API's messages on their fields (FR-111, FR-112).
+*@
+@{
+    ViewData["Title"] = "Create a program";
+}
+
+<h1 class="mb-4">Create a program</h1>
+
+<form method="post" asp-action="Create" class="col-lg-8">
+    <partial name="_Editor" />
+    <div class="d-flex gap-2">
+        <button class="btn btn-primary" type="submit">Create</button>
+        <a class="btn btn-outline-secondary" asp-action="Index">Back to the catalogue</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

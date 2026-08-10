@@ -1,0 +1,14 @@
+@*
+    Web layer: the generic failure surface for unhandled exceptions in the web application
+    itself. Deliberately generic — no exception detail, stack trace, or payload (FR-116).
+*@
+@{
+    ViewData["Title"] = "Something went wrong";
+}
+<div class="text-center py-5">
+    <h1 class="display-6">Something went wrong</h1>
+    <p class="lead text-body-secondary">
+        The problem has been recorded. Please try again.
+    </p>
+    <a class="btn btn-primary" asp-controller="EventPrograms" asp-action="Index">Back to the catalogue</a>
+</div>

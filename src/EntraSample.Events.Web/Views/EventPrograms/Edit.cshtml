@@ -1,0 +1,25 @@
+@model EventProgramFormViewModel
+@*
+    Web layer: the edit form (FR-108) — the same _Editor as create, pre-populated. A plain POST
+    with an anti-forgery token (FR-117); a 400 redisplays with the API's messages on their
+    fields (FR-112), and a 409 lands on the details page with the API's plain-language
+    explanation instead (FR-113). Cancelled programs never reach this view — the GET action
+    redirects them away.
+*@
+@{
+    ViewData["Title"] = $"Edit {Model.Title}";
+}
+
+<h1 class="mb-4">Edit @Model.Title</h1>
+
+<form method="post" asp-action="Edit" class="col-lg-8">
+    <partial name="_Editor" />
+    <div class="d-flex gap-2">
+        <button class="btn btn-primary" type="submit">Save changes</button>
+        <a class="btn btn-outline-secondary" asp-action="Index">Back to the catalogue</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

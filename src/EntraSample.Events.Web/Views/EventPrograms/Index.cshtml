@@ -1,0 +1,107 @@
+@model EventProgramListViewModel
+@*
+    Web layer: the catalogue (FR-101..FR-105) — a plain GET form and plain links, fully
+    functional with JavaScript disabled (FR-121). The filter and search preserve each other's
+    values; every pager link re-emits the whole query so the address bar always reproduces the
+    view.
+*@
+@{
+    ViewData["Title"] = "Catalogue";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="mb-0">Event programs</h1>
+    <a class="btn btn-primary" asp-action="Create">New program</a>
+</div>
+
+<form method="get" asp-action="Index" class="row g-2 align-items-end mb-4">
+    <div class="col-sm-3">
+        <label class="form-label" for="status">Status</label>
+        <select class="form-select" id="status" name="status">
+            @{ var current = Model.Query.Status; }
+            <option value="">All statuses</option>
+            <option value="draft" selected="@(current == EventProgramStatusDto.Draft)">Draft</option>
+            <option value="published" selected="@(current == EventProgramStatusDto.Published)">Published</option>
+            <option value="cancelled" selected="@(current == EventProgramStatusDto.Cancelled)">Cancelled</option>
+        </select>
+    </div>
+    <div class="col-sm-5">
+        <label class="form-label" for="search">Search title or location</label>
+        <input class="form-control" type="search" id="search" name="search" value="@Model.Query.Search" />
+    </div>
+    @if (Model.Query.PageSize != CatalogueQueryParser.DefaultPageSize)
+    {
+        <input type="hidden" name="pageSize" value="@Model.Query.PageSize" />
+    }
+    <div class="col-sm-auto">
+        <button class="btn btn-primary" type="submit">Apply</button>
+    </div>
+    @if (Model.IsFiltered)
+    {
+        <div class="col-sm-auto">
+            <a class="btn btn-outline-secondary" asp-action="Index">Clear</a>
+        </div>
+    }
+</form>
+
+@if (Model.Items.Count == 0)
+{
+    @* Matches exist but the page is past the last — beyond-last wins over the filter states,
+       because "nothing matched" would be a lie when TotalCount says otherwise. *@
+    @if (Model.TotalCount > 0)
+    {
+        <div class="text-center py-5" id="empty-page">
+            <p class="lead">There are no programs on this page.</p>
+            <p class="text-body-secondary">Use the paging controls below to get back to the catalogue.</p>
+        </div>
+    }
+    else if (Model.IsFiltered)
+    {
+        <div class="text-center py-5" id="empty-filtered">
+            <p class="lead">Nothing matched your filter or search.</p>
+            <a class="btn btn-outline-secondary" asp-action="Index">Clear the filter</a>
+        </div>
+    }
+    else
+    {
+        <div class="text-center py-5" id="empty-catalogue">
+            <p class="lead">There are no programs yet.</p>
+            <a class="btn btn-primary" asp-action="Create">Create the first program</a>
+        </div>
+    }
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Title</th>
+                    <th scope="col">Starts</th>
+                    <th scope="col">Ends</th>
+                    <th scope="col">Location</th>
+                    <th scope="col" class="text-end">Capacity</th>
+                    <th scope="col">Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var program in Model.Items)
+                {
+                    <tr>
+                        <td><a asp-action="Details" asp-route-id="@program.Id">@program.Title</a></td>
+                        <td>@program.StartsAt.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td>@program.EndsAt.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td>@program.Location</td>
+                        <td class="text-end">@program.Capacity</td>
+                        <td><partial name="_StatusBadge" model="program.Status" /></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@if (Model.TotalPages > 1 || Model.Page > Model.TotalPages)
+{
+    <partial name="_Pager" model="Model" />
+}

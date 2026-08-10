@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <!-- The web app's only route to data is Client, over HTTP (Constitution Article I addendum).
+       Contracts flows transitively; no server assembly is referenced, ever. -->
+  <ItemGroup>
+    <ProjectReference Include="..\EntraSample.Events.Client\EntraSample.Events.Client.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Autofac.Extensions.DependencyInjection" Version="11.0.2" />
+  </ItemGroup>
+
+</Project>
