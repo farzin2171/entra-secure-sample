@@ -25,6 +25,9 @@
     <ProjectReference Include="..\..\src\EntraSample.Events.Data\EntraSample.Events.Data.csproj" />
     <ProjectReference Include="..\..\src\EntraSample.Events.Services\EntraSample.Events.Services.csproj" />
     <ProjectReference Include="..\..\src\EntraSample.Events.Api\EntraSample.Events.Api.csproj" />
+    <ProjectReference Include="..\..\src\EntraSample.Events.Contracts\EntraSample.Events.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\EntraSample.Events.Client\EntraSample.Events.Client.csproj" />
+    <ProjectReference Include="..\..\src\EntraSample.Events.Web\EntraSample.Events.Web.csproj" />
   </ItemGroup>
 
 </Project>

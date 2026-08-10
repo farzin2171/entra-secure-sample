@@ -1,0 +1,27 @@
+@model EventProgramListViewModel
+@*
+    Web layer: paging with position shown (FR-102). Every link re-emits the full catalogue
+    query — filter, search, page size — so moving between pages never drops the coordinator's
+    view (FR-105). Rendered even on an empty page beyond the last, so the controls stay usable
+    (spec edge case).
+*@
+@{
+    // A page beyond the last still gets working controls: "previous" points back into range.
+    var previousPage = Math.Clamp(Model.Page - 1, 1, Math.Max(Model.TotalPages, 1));
+    var showNext = Model.Page < Model.TotalPages;
+}
+<nav aria-label="Catalogue pages">
+    <ul class="pagination">
+        <li class="page-item @(Model.Page <= 1 ? "disabled" : null)">
+            <a class="page-link" asp-action="Index"
+               asp-all-route-data="CatalogueQueryParser.ToRouteValues(Model.Query, previousPage)">Previous</a>
+        </li>
+        <li class="page-item disabled">
+            <span class="page-link">Page @Model.Page of @Math.Max(Model.TotalPages, 1)</span>
+        </li>
+        <li class="page-item @(showNext ? null : "disabled")">
+            <a class="page-link" asp-action="Index"
+               asp-all-route-data="CatalogueQueryParser.ToRouteValues(Model.Query, Model.Page + 1)">Next</a>
+        </li>
+    </ul>
+</nav>

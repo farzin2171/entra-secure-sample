@@ -1,11 +1,9 @@
-using EntraSample.Events.Domain.Entities;
-using EntraSample.Events.Domain.Enums;
-
-namespace EntraSample.Events.Api.Contracts;
+namespace EntraSample.Events.Contracts;
 
 /// <summary>
-/// Api layer: the response shape for a single event program (FR-008). The one place the
-/// domain entity is translated for the HTTP boundary (Constitution Article VII).
+/// Contracts layer: the response shape for a single event program (FR-008). The wire-format
+/// twin of the domain entity; the Api project maps between the two (Constitution Article VII,
+/// Article I addendum — Contracts references no other assembly).
 /// </summary>
 /// <param name="Id">The program's unique identifier.</param>
 /// <param name="Title">The display title.</param>
@@ -25,21 +23,6 @@ public sealed record EventProgramResponse(
     int Capacity,
     DateTimeOffset StartsAt,
     DateTimeOffset EndsAt,
-    EventProgramStatus Status,
+    EventProgramStatusDto Status,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt)
-{
-    /// <summary>Maps a domain program to its response shape.</summary>
-    /// <param name="program">The domain entity to translate.</param>
-    public static EventProgramResponse FromDomain(EventProgram program) => new(
-        program.Id,
-        program.Title,
-        program.Description,
-        program.Location,
-        program.Capacity,
-        program.StartsAt,
-        program.EndsAt,
-        program.Status,
-        program.CreatedAt,
-        program.UpdatedAt);
-}
+    DateTimeOffset UpdatedAt);

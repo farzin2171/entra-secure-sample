@@ -1,0 +1,14 @@
+@using EntraSample.Events.Web.Infrastructure
+@*
+    Web layer: one-shot flash messages (FR-114). Reading TempData removes the entry, so a flash
+    renders exactly once and disappears on refresh. Only success/warning text travels this
+    channel (FR-116) — errors render as pages or field-anchored ModelState messages.
+*@
+@if (TempData[FlashExtensions.SuccessKey] is string success)
+{
+    <div class="alert alert-success" role="alert">@success</div>
+}
+@if (TempData[FlashExtensions.WarningKey] is string warning)
+{
+    <div class="alert alert-warning" role="alert">@warning</div>
+}

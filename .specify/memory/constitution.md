@@ -3,7 +3,7 @@
 Non-negotiable principles. Every plan, task list, and implementation is checked against this
 document. A plan that violates any article must be revised, not justified.
 
-**Version**: 1.0.0 | **Ratified**: 2026-08-09
+**Version**: 1.1.0 | **Ratified**: 2026-08-09 | **Last amended**: 2026-08-10
 
 ---
 
@@ -27,6 +27,19 @@ EntraSample.Events.Domain    (Domain)    → Entities, enums, interfaces — no 
 
 Violations are build failures, not review comments. An architecture test enforces this
 (Article VI).
+
+### Article I, addendum — Shared Contracts
+
+A fifth assembly, `EntraSample.Events.Contracts`, holds the request and response DTOs that
+cross the HTTP boundary. It contains data shapes and enums only: no behaviour, no dependencies
+on any other project, and no reference to EF Core or ASP.NET Core.
+
+`EntraSample.Events.Api` and `EntraSample.Events.Client` may both reference it. Nothing else
+may. `Contracts` is not a substitute for `Domain` — Domain holds behaviour and invariants and
+stays server-side; Contracts is the wire format and nothing more.
+
+The web application (`EntraSample.Events.Web`) MUST NOT reference `Api`, `Services`, `Data`,
+or `Domain`. Its only route to data is `Client`, over HTTP.
 
 ## Article II — DbContext Containment
 
@@ -121,3 +134,4 @@ conflict, it stops and surfaces the conflict rather than choosing.
 | Version | Date | Change |
 |---|---|---|
 | 1.0.0 | 2026-08-09 | Initial ratification |
+| 1.1.0 | 2026-08-10 | Article I addendum — Shared Contracts: fifth assembly `EntraSample.Events.Contracts` for wire-format DTOs; `Web` forbidden from referencing any server assembly (prerequisite for feature `002-events-web-client`) |

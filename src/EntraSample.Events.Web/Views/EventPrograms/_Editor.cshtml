@@ -1,0 +1,46 @@
+@model EventProgramFormViewModel
+@*
+    Web layer: the one editor for create and edit (FR-107, FR-108). Plain tag-helper markup:
+    the form is a full-page POST whose messages render server-side from ModelState against
+    their fields (FR-112), so it is complete with JavaScript disabled (FR-121); the unobtrusive
+    validation attributes the tag helpers emit only come alive when the scripts partial loads
+    (FR-111, progressive enhancement).
+*@
+<div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+<div class="mb-3">
+    <label asp-for="Title" class="form-label"></label>
+    <input asp-for="Title" class="form-control" />
+    <span asp-validation-for="Title" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Description" class="form-label"></label>
+    <textarea asp-for="Description" class="form-control" rows="4"></textarea>
+    <span asp-validation-for="Description" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Location" class="form-label"></label>
+    <input asp-for="Location" class="form-control" />
+    <span asp-validation-for="Location" class="text-danger"></span>
+</div>
+
+<div class="mb-3 col-sm-4">
+    <label asp-for="Capacity" class="form-label"></label>
+    <input asp-for="Capacity" class="form-control" min="1" max="100000" />
+    <span asp-validation-for="Capacity" class="text-danger"></span>
+</div>
+
+<div class="row">
+    <div class="col-sm-6 mb-3">
+        <label asp-for="StartsAt" class="form-label"></label>
+        <input asp-for="StartsAt" type="datetime-local" class="form-control" />
+        <span asp-validation-for="StartsAt" class="text-danger"></span>
+    </div>
+    <div class="col-sm-6 mb-3">
+        <label asp-for="EndsAt" class="form-label"></label>
+        <input asp-for="EndsAt" type="datetime-local" class="form-control" />
+        <span asp-validation-for="EndsAt" class="text-danger"></span>
+    </div>
+</div>

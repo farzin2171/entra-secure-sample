@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Browser-level acceptance tests (Article IX, research R10). Deliberately NOT a member of
+    EntraSample.sln: Playwright downloads a browser, which must never sit in the default
+    `dotnet test` / first-run path. Opt in with:
+
+      dotnet build tests/EntraSample.Events.Web.UiTests
+      pwsh tests/EntraSample.Events.Web.UiTests/bin/Debug/net10.0/playwright.ps1 install chromium
+      dotnet test tests/EntraSample.Events.Web.UiTests
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FluentAssertions" Version="7.2.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="Microsoft.Playwright" Version="1.49.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,74 @@
+@model EventProgramDetailsViewModel
+@*
+    Web layer: one program in full (FR-106) with only the actions legal for its status —
+    a cancelled program offers delete alone (FR-109, data-model.md §3). Every visibility flag
+    on the model already combines the status rule with the IUserPermissions clause (research
+    R8), so this view renders Model.CanX and never re-derives lifecycle rules inline. Edit
+    navigates to its form, cancel and delete to their confirmation pages (FR-110); publish is a
+    plain POST form with an anti-forgery token — all functional with JavaScript disabled
+    (FR-117, FR-121).
+*@
+@{
+    ViewData["Title"] = Model.Program.Title;
+    var id = Model.Program.Id;
+}
+
+<div class="d-flex align-items-center gap-3 mb-4">
+    <h1 class="mb-0">@Model.Program.Title</h1>
+    <partial name="_StatusBadge" model="Model.Program.Status" />
+</div>
+
+<dl class="row mb-4">
+    <dt class="col-sm-3">Description</dt>
+    <dd class="col-sm-9">
+        @if (string.IsNullOrWhiteSpace(Model.Program.Description))
+        {
+            <span class="text-body-secondary">No description given.</span>
+        }
+        else
+        {
+            @Model.Program.Description
+        }
+    </dd>
+
+    <dt class="col-sm-3">Location</dt>
+    <dd class="col-sm-9">@Model.Program.Location</dd>
+
+    <dt class="col-sm-3">Capacity</dt>
+    <dd class="col-sm-9">@Model.Program.Capacity</dd>
+
+    <dt class="col-sm-3">Starts</dt>
+    <dd class="col-sm-9">@Model.Program.StartsAt.ToString("yyyy-MM-dd HH:mm")</dd>
+
+    <dt class="col-sm-3">Ends</dt>
+    <dd class="col-sm-9">@Model.Program.EndsAt.ToString("yyyy-MM-dd HH:mm")</dd>
+
+    <dt class="col-sm-3">Created</dt>
+    <dd class="col-sm-9">@Model.Program.CreatedAt.ToString("yyyy-MM-dd HH:mm")</dd>
+
+    <dt class="col-sm-3">Last updated</dt>
+    <dd class="col-sm-9">@Model.Program.UpdatedAt.ToString("yyyy-MM-dd HH:mm")</dd>
+</dl>
+
+<div class="d-flex flex-wrap align-items-center gap-2 mb-4">
+    @if (Model.CanEdit)
+    {
+        <a id="action-edit" class="btn btn-primary" asp-action="Edit" asp-route-id="@id">Edit</a>
+    }
+    @if (Model.CanPublish)
+    {
+        <form id="action-publish" method="post" asp-action="Publish" asp-route-id="@id">
+            <button class="btn btn-success" type="submit">Publish</button>
+        </form>
+    }
+    @if (Model.CanCancel)
+    {
+        <a id="action-cancel" class="btn btn-outline-warning" asp-action="Cancel" asp-route-id="@id">Cancel program</a>
+    }
+    @if (Model.CanDelete)
+    {
+        <a id="action-delete" class="btn btn-outline-danger" asp-action="Delete" asp-route-id="@id">Delete</a>
+    }
+</div>
+
+<a asp-action="Index">Back to the catalogue</a>

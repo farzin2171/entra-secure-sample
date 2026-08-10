@@ -1,4 +1,4 @@
-namespace EntraSample.Events.Api.Contracts;
+namespace EntraSample.Events.Contracts;
 
 /// <summary>
 /// Api layer: the query parameters for browsing the catalogue (FR-005..FR-007). Status arrives

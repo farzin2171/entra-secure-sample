@@ -1,0 +1,37 @@
+@model EventProgramResponse
+@*
+    Web layer: the cancel confirmation page (FR-110) — a dedicated server-rendered page on the
+    critical path, never a script dialog, so the flow works with JavaScript disabled (FR-121;
+    corrects draft T134). The POST carries an anti-forgery token via the form tag helper
+    (FR-117).
+*@
+@{
+    ViewData["Title"] = "Cancel program";
+}
+
+<h1 class="mb-4">Cancel this program?</h1>
+
+<div class="card col-lg-8 mb-4">
+    <div class="card-body">
+        <h2 class="h5 card-title d-flex align-items-center gap-2">
+            @Model.Title
+            <partial name="_StatusBadge" model="Model.Status" />
+        </h2>
+        <p class="card-text text-body-secondary mb-0">
+            @Model.Location &middot;
+            @Model.StartsAt.ToString("yyyy-MM-dd HH:mm") &ndash; @Model.EndsAt.ToString("yyyy-MM-dd HH:mm")
+        </p>
+    </div>
+</div>
+
+<p class="text-danger">
+    Cancelling takes the program out of circulation. <strong>This cannot be undone</strong> —
+    a cancelled program can only be deleted.
+</p>
+
+<div class="d-flex gap-2">
+    <form method="post" asp-action="CancelConfirmed" asp-route-id="@Model.Id">
+        <button class="btn btn-warning" type="submit">Cancel the program</button>
+    </form>
+    <a class="btn btn-outline-secondary" asp-action="Details" asp-route-id="@Model.Id">Keep the program</a>
+</div>

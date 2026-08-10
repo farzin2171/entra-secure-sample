@@ -1,30 +1,42 @@
 # entra-secure-sample
 
-A three-phase teaching sample: an event-programs API (Phase 1, this code), an MVC consumer
-(Phase 2, pending), and Microsoft Entra ID protecting both (Phase 3, pending). Phase 1 is the
-system of record for an organization's event programs — create, browse, update, delete, and
-transition them (draft → published → cancelled) over seven HTTP endpoints with strict
-validation and RFC 7807 error reporting.
+A three-phase teaching sample: an event-programs API (Phase 1), a server-rendered MVC web
+client consuming it over real HTTP (Phase 2, this code), and Microsoft Entra ID protecting both
+(Phase 3, pending). The API is the system of record for an organization's event programs —
+create, browse, update, delete, and transition them (draft → published → cancelled) over seven
+HTTP endpoints with strict validation and RFC 7807 error reporting. The web client is the
+coordinator's window onto it: catalogue with paging/filter/search, full lifecycle with
+confirmations, and the API's rules rendered as readable, field-anchored feedback.
 
-See [docs/README-roadmap.md](docs/README-roadmap.md) for the full phase roadmap and
-[specs/001-events-api/](specs/001-events-api/) for the specification, plan, and OpenAPI contract.
+See [docs/README-roadmap.md](docs/README-roadmap.md) for the full phase roadmap,
+[specs/001-events-api/](specs/001-events-api/) for the API's specification, and
+[specs/002-events-web-client/](specs/002-events-web-client/) for the web client's.
 
 ## Run
 
-Requires the .NET 10 SDK — nothing else. No database, no container, no tenant.
+Requires the .NET 10 SDK — nothing else. No database, no container, no tenant, no Node.js.
+
+Two processes, two terminals (or the solution's multi-project launch profile,
+`EntraSample.slnLaunch`, which starts both):
 
 ```powershell
-dotnet run --project src/EntraSample.Events.Api
+dotnet run --project src/EntraSample.Events.Api --launch-profile https   # https://localhost:7001
+dotnet run --project src/EntraSample.Events.Web --launch-profile https   # https://localhost:7002
 ```
 
-Then open, at the address printed on startup:
+Open **https://localhost:7002** — the catalogue shows the API's six seeded programs. The web
+app finds the API through configuration only
+(`src/EntraSample.Events.Web/appsettings.Development.json` → `EventsApi:BaseUrl`), never a
+compiled-in address.
+
+The API alone also serves:
 
 - `/scalar` — interactive API documentation; exercise every endpoint from the browser
 - `/openapi/v1.json` — the machine-readable OpenAPI document
 - `/api/event-programs` — the seeded catalogue itself
 
-[src/EntraSample.Events.Api/EntraSample.Events.Api.http](src/EntraSample.Events.Api/EntraSample.Events.Api.http)
-walks all seven endpoints in demo order.
+> **Note**: the API's data is in-memory. Restarting the API resets it to the six seeded
+> programs — mid-demo restarts lose your changes. Expected; inherited from Phase 1.
 
 ## Test
 
@@ -35,56 +47,82 @@ dotnet test
 | Project | Verifies |
 |---|---|
 | `EntraSample.Events.UnitTests` | Domain invariants and service logic |
-| `EntraSample.Events.IntegrationTests` | Every acceptance scenario, end-to-end through the real pipeline |
+| `EntraSample.Events.IntegrationTests` | Every API acceptance scenario through the real pipeline |
+| `EntraSample.Events.Web.UnitTests` | The typed client's `ApiResult` mapping against stubbed HTTP; controller outcomes, anti-forgery, PRG, and error pages via `WebApplicationFactory` with a scripted API handler |
 | `EntraSample.Events.ArchitectureTests` | The layering rules below — violations fail the build |
+
+### UI tests (opt-in — downloads a browser)
+
+The Playwright suite drives the twelve browser-level acceptance scenarios against both real
+processes, running the core flows with JavaScript disabled. It is deliberately **not** part of
+`EntraSample.sln`, so the default `dotnet test` stays dependency-free (constitution Article IX):
+
+```powershell
+dotnet build tests/EntraSample.Events.Web.UiTests
+pwsh tests/EntraSample.Events.Web.UiTests/bin/Debug/net10.0/playwright.ps1 install chromium
+dotnet test tests/EntraSample.Events.Web.UiTests
+```
+
+The suite starts its own API and web processes on test-only ports (5101/5102) — no need to run
+anything first, and no clash with a dev session on 7001/7002.
 
 ## Architecture
 
-Four projects, dependencies flowing strictly downward (enforced by NetArchTest rules):
+Seven source projects, dependencies flowing strictly downward (enforced by NetArchTest rules):
 
 ```text
-┌─────────────────────────────────────────────┐
-│ EntraSample.Events.Api                      │  controllers, DTOs, validators,
-│   (HTTP edge: MVC + FluentValidation)       │  ProblemDetails middleware, OpenAPI
-└──────────────┬──────────────────────────────┘
-               ▼
-┌─────────────────────────────────────────────┐
-│ EntraSample.Events.Services                 │  business services, authorization
-│   (business logic)                          │  seam (IEventProgramAuthorizationContext)
-└──────────────┬──────────────────────────────┘
-               ▼
-┌─────────────────────────────────────────────┐
-│ EntraSample.Events.Data                     │  DbContext (contained here), repositories,
-│   (persistence: EF Core InMemory)           │  seeding, Autofac RepositoryModule
-└──────────────┬──────────────────────────────┘
-               ▼
-┌─────────────────────────────────────────────┐
-│ EntraSample.Events.Domain                   │  EventProgram entity (owns its invariants),
-│   (no project references)                   │  status enum, domain exceptions
-└─────────────────────────────────────────────┘
+              THE WEB SLICE (Phase 2)                    THE API SLICE (Phase 1)
+┌─────────────────────────────────────────────┐ ┌─────────────────────────────────────────────┐
+│ EntraSample.Events.Web                      │ │ EntraSample.Events.Api                      │
+│   (MVC + Razor: catalogue, lifecycle pages, │ │   (HTTP edge: controllers, validators,      │
+│    IUserPermissions seam, anti-forgery)     │ │    ProblemDetails middleware, OpenAPI)      │
+└──────────────┬──────────────────────────────┘ └───────┬─────────────────────┬───────────────┘
+               ▼                                        │                     ▼
+┌─────────────────────────────────────────────┐         │       ┌─────────────────────────────┐
+│ EntraSample.Events.Client                   │         │       │ EntraSample.Events.Services │
+│   (typed HttpClient → ApiResult outcomes,   │  real   │       │   (business logic, auth     │
+│    ApiTokenHandler seam, resilience)        │  HTTP   │       │    seam)                    │
+└──────────────┬──────────────────────────────┘ ──────► │       └──────────────┬──────────────┘
+               ▼                                        ▼                      ▼
+┌─────────────────────────────────────────────────────────────┐ ┌─────────────────────────────┐
+│ EntraSample.Events.Contracts                                │ │ EntraSample.Events.Data     │
+│   (the wire format: request/response DTOs, status enum —    │ │   (DbContext contained here,│
+│    zero references, no behaviour; shared by Api and Client) │ │    repositories, seeding)   │
+└─────────────────────────────────────────────────────────────┘ └──────────────┬──────────────┘
+                                                                                ▼
+                                                                 ┌─────────────────────────────┐
+                                                                 │ EntraSample.Events.Domain   │
+                                                                 │   (EventProgram entity owns │
+                                                                 │    its invariants)          │
+                                                                 └─────────────────────────────┘
 ```
 
-Controllers inject service interfaces only; entities never cross the HTTP boundary; the
-`ApplicationDbContext` never leaves the Data project. The domain entity enforces every
-invariant itself — the FluentValidation layer at the edge exists for friendly error messages,
-the domain for correctness.
+The architecture tests pin the rules: `Web` references **no** server assembly (`Api`,
+`Services`, `Data`, `Domain`); `Contracts` references nothing and carries no behaviour;
+`Contracts` is referenced only by `Api` and `Client`; no EF Core type appears anywhere in the
+web slice. The web app holds no data of its own — everything it shows crossed the HTTP
+boundary, which is what makes Phase 3's token flow a real demonstration.
+
+> **Warning — don't generalize the shared `Contracts` assembly.** Sharing one DTO assembly
+> between client and server is right for a single-repo sample and keeps the wire format from
+> drifting. Between independently deployed services it couples their release cycles — there
+> you'd version the contract (OpenAPI-generated clients, package versioning) instead.
 
 ## Seed data
 
 The API starts with six realistic programs so the catalogue is demonstrable immediately: two
-published future events (an annual conference and a technical workshop), two future drafts (a
-webinar and a training day — handy for demoing publish and update), one cancelled meetup
-(visible but read-only, handy for demoing 409s), and one past published summit (exercises
-date-descending ordering and search). Data lives in memory only — restarting resets to the seed.
+published future events, two future drafts (handy for demoing publish and update), one
+cancelled meetup (visible but read-only, handy for demoing 409s), and one past published summit
+(exercises ordering and search). Data lives in memory only — restarting resets to the seed.
 
-## Deliberate Phase 1 choices — do not copy into production
+## Deliberate choices — do not copy into production
 
-- **EF Core InMemory persistence**: chosen so the sample runs with zero external dependencies.
-  It is not relational — no constraints, no transactions — and data resets on every restart.
-  A real service would use a durable, relational provider.
-- **No authentication or authorization**: Phase 1 ships intentionally unauthenticated. There
-  are zero `[Authorize]` attributes and zero Entra ID packages in the solution. The one trace
-  of the security story is the `IEventProgramAuthorizationContext` seam (with a permissive
-  `AllowAllAuthorizationContext` default) consulted before every mutation — Phase 3 swaps in a
-  claims-backed implementation and changes nothing else.
-- **No UI**: Phase 2 adds the MVC consumer.
+- **EF Core InMemory persistence**: zero external dependencies, but not relational — no
+  constraints, no transactions — and data resets on every restart.
+- **No authentication or authorization yet**: Phases 1–2 ship intentionally unauthenticated.
+  Zero `[Authorize]` attributes and zero Entra ID packages anywhere in the solution. The
+  security story exists only as named, inert seams that Phase 3 fills in:
+  `IEventProgramAuthorizationContext` (API, consulted before every mutation),
+  `ApiTokenHandler` (client, a no-op `DelegatingHandler` where token acquisition will live),
+  and `IUserPermissions` (web, permissive default the views already consult).
+- **Shared `Contracts` assembly**: see the warning above.

@@ -1,0 +1,36 @@
+@model EventProgramResponse
+@*
+    Web layer: the delete confirmation page (FR-110) — dedicated and server-rendered, like
+    cancel's, so the flow works with JavaScript disabled (FR-121; corrects draft T134). The
+    POST carries an anti-forgery token via the form tag helper (FR-117).
+*@
+@{
+    ViewData["Title"] = "Delete program";
+}
+
+<h1 class="mb-4">Delete this program?</h1>
+
+<div class="card col-lg-8 mb-4">
+    <div class="card-body">
+        <h2 class="h5 card-title d-flex align-items-center gap-2">
+            @Model.Title
+            <partial name="_StatusBadge" model="Model.Status" />
+        </h2>
+        <p class="card-text text-body-secondary mb-0">
+            @Model.Location &middot;
+            @Model.StartsAt.ToString("yyyy-MM-dd HH:mm") &ndash; @Model.EndsAt.ToString("yyyy-MM-dd HH:mm")
+        </p>
+    </div>
+</div>
+
+<p class="text-danger">
+    The program will be permanently removed from the catalogue.
+    <strong>This cannot be undone.</strong>
+</p>
+
+<div class="d-flex gap-2">
+    <form method="post" asp-action="DeleteConfirmed" asp-route-id="@Model.Id">
+        <button class="btn btn-danger" type="submit">Delete the program</button>
+    </form>
+    <a class="btn btn-outline-secondary" asp-action="Details" asp-route-id="@Model.Id">Keep the program</a>
+</div>

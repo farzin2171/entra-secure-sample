@@ -1,0 +1,15 @@
+@*
+    Web layer: the forbidden surface for ApiResult.Forbidden (web-routes contract). Present now,
+    unreachable until Phase 3 grants and denies real permissions — the same deliberate seam as
+    the IsForbidden switch arm.
+*@
+@{
+    ViewData["Title"] = "Access denied";
+}
+<div class="text-center py-5">
+    <h1 class="display-6">You do not have permission to do that</h1>
+    <p class="lead text-body-secondary">
+        Your account is not allowed to perform this action.
+    </p>
+    <a class="btn btn-primary" asp-controller="EventPrograms" asp-action="Index">Back to the catalogue</a>
+</div>

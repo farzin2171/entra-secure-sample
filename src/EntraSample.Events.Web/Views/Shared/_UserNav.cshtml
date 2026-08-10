@@ -1,0 +1,9 @@
+@*
+    Web layer: the navigation region reserved for the signed-in user (FR-120). Phase 2 shows the
+    unauthenticated placeholder; Phase 3 turns this partial into the sign-in/sign-out control,
+    rendering @Permissions.DisplayName for the signed-in coordinator against the same
+    IUserPermissions interface it already receives here.
+*@
+<span class="navbar-text text-body-secondary" data-display-name="@Permissions.DisplayName">
+    Not signed in
+</span>
