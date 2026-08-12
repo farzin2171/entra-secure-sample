@@ -1,16 +1,19 @@
 # entra-secure-sample
 
 A three-phase teaching sample: an event-programs API (Phase 1), a server-rendered MVC web
-client consuming it over real HTTP (Phase 2, this code), and Microsoft Entra ID protecting both
-(Phase 3, pending). The API is the system of record for an organization's event programs —
+client consuming it over real HTTP (Phase 2), and Microsoft Entra ID protecting both — app-only
+authentication on the API now (Phase 3a, this code), delegated/browser sign-in on the web client
+still pending (Phase 3b). The API is the system of record for an organization's event programs —
 create, browse, update, delete, and transition them (draft → published → cancelled) over seven
 HTTP endpoints with strict validation and RFC 7807 error reporting. The web client is the
 coordinator's window onto it: catalogue with paging/filter/search, full lifecycle with
-confirmations, and the API's rules rendered as readable, field-anchored feedback.
+confirmations, and the API's rules rendered as readable, field-anchored feedback — still calling
+the now-protected API unauthenticated until Phase 3b lands.
 
 See [docs/README-roadmap.md](docs/README-roadmap.md) for the full phase roadmap,
-[specs/001-events-api/](specs/001-events-api/) for the API's specification, and
-[specs/002-events-web-client/](specs/002-events-web-client/) for the web client's.
+[specs/001-events-api/](specs/001-events-api/) for the API's specification,
+[specs/002-events-web-client/](specs/002-events-web-client/) for the web client's, and
+[specs/003-api-entra-id/](specs/003-api-entra-id/) for the API's Entra ID security.
 
 ## Run
 
@@ -37,6 +40,13 @@ The API alone also serves:
 
 > **Note**: the API's data is in-memory. Restarting the API resets it to the six seeded
 > programs — mid-demo restarts lose your changes. Expected; inherited from Phase 1.
+
+> **Note (Phase 3a)**: the API now requires a valid Entra ID token on every request. The web
+> client (Phase 2) does not send one yet — that's Phase 3b. Browsing **https://localhost:7002**
+> will show error pages on every page that calls the API until then. To exercise the secured API
+> today, use Postman against the API alone — see
+> [Phase 3a — securing the API](#phase-3a--securing-the-api) below and
+> [specs/003-api-entra-id/quickstart.md](specs/003-api-entra-id/quickstart.md).
 
 ## Test
 
@@ -65,6 +75,25 @@ dotnet test tests/EntraSample.Events.Web.UiTests
 
 The suite starts its own API and web processes on test-only ports (5101/5102) — no need to run
 anything first, and no clash with a dev session on 7001/7002.
+
+## Phase 3a — securing the API
+
+Every one of the API's seven endpoints now requires a valid Microsoft Entra ID token (app-only,
+client-credentials flow), gated by four independently-grantable permissions —
+`EventPrograms.Read`/`.Write`/`.Publish`/`.Cancel` — enforced per action. `dotnet test` itself
+stays zero-dependency (constitution Article IX): the integration suite authenticates through an
+in-process `Test` scheme, never a real tenant.
+
+The *live* demo is a different story — it needs a real Entra ID tenant and Postman (there is no
+browser sign-in yet; that's Phase 3b):
+
+```powershell
+dotnet run --project src/EntraSample.Events.Api --launch-profile https   # https://localhost:7001
+```
+
+Full walkthrough — registering the API and two Postman clients in Entra ID, acquiring a token,
+and the side-by-side 200-vs-403 demonstration that proves per-permission enforcement is real —
+is in [specs/003-api-entra-id/quickstart.md](specs/003-api-entra-id/quickstart.md).
 
 ## Architecture
 
@@ -119,10 +148,11 @@ cancelled meetup (visible but read-only, handy for demoing 409s), and one past p
 
 - **EF Core InMemory persistence**: zero external dependencies, but not relational — no
   constraints, no transactions — and data resets on every restart.
-- **No authentication or authorization yet**: Phases 1–2 ship intentionally unauthenticated.
-  Zero `[Authorize]` attributes and zero Entra ID packages anywhere in the solution. The
-  security story exists only as named, inert seams that Phase 3 fills in:
-  `IEventProgramAuthorizationContext` (API, consulted before every mutation),
-  `ApiTokenHandler` (client, a no-op `DelegatingHandler` where token acquisition will live),
-  and `IUserPermissions` (web, permissive default the views already consult).
+- **The web client still has no authentication**: Phase 3a secures the API only — `Web` calls
+  it with no token and will see 401s until Phase 3b adds the sign-in flow. Two of the three
+  named seams are still inert: `ApiTokenHandler` (client, a no-op `DelegatingHandler` where token
+  acquisition will live) and `IUserPermissions` (web, permissive default the views already
+  consult). The third, `IEventProgramAuthorizationContext` (API, consulted before every
+  mutation), is now activated by the claims-backed `EntraAuthorizationContext` — see
+  [Phase 3a — securing the API](#phase-3a--securing-the-api) above.
 - **Shared `Contracts` assembly**: see the warning above.

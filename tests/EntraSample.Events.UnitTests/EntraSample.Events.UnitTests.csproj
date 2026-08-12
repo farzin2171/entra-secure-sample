@@ -21,9 +21,14 @@
   </ItemGroup>
 
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\EntraSample.Events.Domain\EntraSample.Events.Domain.csproj" />
     <ProjectReference Include="..\..\src\EntraSample.Events.Data\EntraSample.Events.Data.csproj" />
     <ProjectReference Include="..\..\src\EntraSample.Events.Services\EntraSample.Events.Services.csproj" />
+    <ProjectReference Include="..\..\src\EntraSample.Events.Api\EntraSample.Events.Api.csproj" />
   </ItemGroup>
 
 </Project>

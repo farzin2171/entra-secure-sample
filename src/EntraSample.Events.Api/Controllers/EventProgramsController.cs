@@ -2,7 +2,9 @@ using EntraSample.Events.Api.Mapping;
 using EntraSample.Events.Contracts;
 using EntraSample.Events.Domain.Enums;
 using EntraSample.Events.Services.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Identity.Web.Resource;
 
 namespace EntraSample.Events.Api.Controllers;
 
@@ -10,10 +12,13 @@ namespace EntraSample.Events.Api.Controllers;
 /// Api layer: the HTTP surface of the event programs catalogue. Depends on
 /// <see cref="IEventProgramService"/> only (Constitution Article IV); accepts and returns DTOs
 /// exclusively (Article VII). Error responses are produced by the ProblemDetails middleware.
+/// Every action requires one of the four independently-grantable Entra ID permissions per
+/// contracts/permission-model.md — the authoritative gate for FR-003/FR-004 (research.md R3).
 /// </summary>
 [ApiController]
 [Route("api/event-programs")]
 [Produces("application/json")]
+[Authorize]
 public class EventProgramsController : ControllerBase
 {
     private readonly IEventProgramService _service;
@@ -32,6 +37,7 @@ public class EventProgramsController : ControllerBase
     /// <param name="request">The query parameters: status, search, page, and page size.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     [HttpGet]
+    [RequiredScopeOrAppPermission(AcceptedScope = ["EventPrograms.Read"], AcceptedAppPermission = ["EventPrograms.Read"])]
     [ProducesResponseType<PagedResponse<EventProgramResponse>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<PagedResponse<EventProgramResponse>>> List(
@@ -58,6 +64,7 @@ public class EventProgramsController : ControllerBase
     /// <param name="id">The program's identifier.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     [HttpGet("{id:guid}")]
+    [RequiredScopeOrAppPermission(AcceptedScope = ["EventPrograms.Read"], AcceptedAppPermission = ["EventPrograms.Read"])]
     [ProducesResponseType<EventProgramResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<EventProgramResponse>> GetById(
@@ -73,6 +80,7 @@ public class EventProgramsController : ControllerBase
     /// <param name="request">The program's details.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     [HttpPost]
+    [RequiredScopeOrAppPermission(AcceptedScope = ["EventPrograms.Write"], AcceptedAppPermission = ["EventPrograms.Write"])]
     [ProducesResponseType<EventProgramResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<EventProgramResponse>> Create(
@@ -99,6 +107,7 @@ public class EventProgramsController : ControllerBase
     /// <param name="request">The program's new details.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     [HttpPut("{id:guid}")]
+    [RequiredScopeOrAppPermission(AcceptedScope = ["EventPrograms.Write"], AcceptedAppPermission = ["EventPrograms.Write"])]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -128,6 +137,7 @@ public class EventProgramsController : ControllerBase
     /// <param name="id">The program's identifier.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     [HttpPost("{id:guid}/publish")]
+    [RequiredScopeOrAppPermission(AcceptedScope = ["EventPrograms.Publish"], AcceptedAppPermission = ["EventPrograms.Publish"])]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
@@ -145,6 +155,7 @@ public class EventProgramsController : ControllerBase
     /// <param name="id">The program's identifier.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     [HttpPost("{id:guid}/cancel")]
+    [RequiredScopeOrAppPermission(AcceptedScope = ["EventPrograms.Cancel"], AcceptedAppPermission = ["EventPrograms.Cancel"])]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
@@ -159,6 +170,7 @@ public class EventProgramsController : ControllerBase
     /// <param name="id">The program's identifier.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     [HttpDelete("{id:guid}")]
+    [RequiredScopeOrAppPermission(AcceptedScope = ["EventPrograms.Write"], AcceptedAppPermission = ["EventPrograms.Write"])]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken = default)
