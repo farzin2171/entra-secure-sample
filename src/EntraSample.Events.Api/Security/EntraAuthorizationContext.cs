@@ -13,7 +13,7 @@ namespace EntraSample.Events.Api.Security;
 public sealed class EntraAuthorizationContext : IEventProgramAuthorizationContext
 {
     private const string RolesClaimType = "roles";
-    private const string ScopeClaimType = "scp";
+    private const string ScopeClaimType = "http://schemas.microsoft.com/identity/claims/scope";
 
     private readonly IHttpContextAccessor _httpContextAccessor;
 
@@ -45,6 +45,8 @@ public sealed class EntraAuthorizationContext : IEventProgramAuthorizationContex
             return false;
         }
 
+        var x = user.FindAll(ScopeClaimType)
+                .SelectMany(claim => claim.Value.Split(' ', StringSplitOptions.RemoveEmptyEntries)).ToList();
         return user.FindAll(RolesClaimType).Any(claim => claim.Value == permission)
             || user.FindAll(ScopeClaimType)
                 .SelectMany(claim => claim.Value.Split(' ', StringSplitOptions.RemoveEmptyEntries))
