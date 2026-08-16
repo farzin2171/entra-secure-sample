@@ -4,7 +4,8 @@
     Program.cs's AddMicrosoftIdentityUI — no hand-written account controller, FR-002); signed in
     shows an initials control whose hover/open reveals display name, account name, and Sign out
     (FR-013). Identity claims are read once, through ClaimsPrincipalExtensions and the injected
-    IUserPermissions — this view never indexes into the claims collection itself (FR-015).
+    IUserPermissions — this view never indexes into the claims collection itself (FR-015). The
+    "My tokens" link opens TokensController's demo page of raw claims/tokens for the session.
 *@
 @if (User.Identity?.IsAuthenticated == true)
 {
@@ -17,6 +18,8 @@
         <div class="dropdown-menu dropdown-menu-end p-3 user-nav__menu">
             <div class="fw-semibold">@User.DisplayName()</div>
             <div class="text-body-secondary small mb-3">@User.AccountName()</div>
+            <a class="btn btn-outline-secondary btn-sm w-100 mb-2"
+               asp-controller="Tokens" asp-action="Index">My tokens</a>
             <a class="btn btn-outline-secondary btn-sm w-100"
                asp-area="MicrosoftIdentity" asp-controller="Account" asp-action="SignOut">Sign out</a>
         </div>

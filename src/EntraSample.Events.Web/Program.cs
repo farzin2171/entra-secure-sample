@@ -70,6 +70,13 @@ else
         .AddMicrosoftIdentityWebApp(builder.Configuration.GetSection(AzureAdOptions.SectionName))
         .EnableTokenAcquisitionToCallDownstreamApi(delegatedScopes)
         .AddInMemoryTokenCaches(); // Dev/demo only — swap for AddDistributedTokenCaches in production (FR-010).
+
+    // Lets TokensController read the raw ID token via HttpContext.GetTokenAsync for the
+    // "My tokens" demo page — Microsoft.Identity.Web manages the API access token itself via
+    // ITokenAcquisition/MSAL's cache regardless of this setting.
+    builder.Services.Configure<OpenIdConnectOptions>(
+        OpenIdConnectDefaults.AuthenticationScheme,
+        options => options.SaveTokens = true);
 }
 
 // Every state-changing POST validates an anti-forgery token; a stale or duplicate submission
