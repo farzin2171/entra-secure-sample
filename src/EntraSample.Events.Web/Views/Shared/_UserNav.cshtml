@@ -1,9 +1,29 @@
 @*
-    Web layer: the navigation region reserved for the signed-in user (FR-120). Phase 2 shows the
-    unauthenticated placeholder; Phase 3 turns this partial into the sign-in/sign-out control,
-    rendering @Permissions.DisplayName for the signed-in coordinator against the same
-    IUserPermissions interface it already receives here.
+    Web layer: the navigation region reserved for the signed-in user (FR-120). Signed out shows
+    a Sign-in link to the framework's own account controller (Microsoft.Identity.Web.UI,
+    Program.cs's AddMicrosoftIdentityUI — no hand-written account controller, FR-002); signed in
+    shows an initials control whose hover/open reveals display name, account name, and Sign out
+    (FR-013). Identity claims are read once, through ClaimsPrincipalExtensions and the injected
+    IUserPermissions — this view never indexes into the claims collection itself (FR-015).
 *@
-<span class="navbar-text text-body-secondary" data-display-name="@Permissions.DisplayName">
-    Not signed in
-</span>
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <span class="nav-item dropdown user-nav">
+        <a class="nav-link dropdown-toggle d-inline-flex align-items-center gap-2"
+           href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"
+           title="@Permissions.DisplayName">
+            <span class="user-nav__avatar" aria-hidden="true">@User.Initials()</span>
+        </a>
+        <div class="dropdown-menu dropdown-menu-end p-3 user-nav__menu">
+            <div class="fw-semibold">@User.DisplayName()</div>
+            <div class="text-body-secondary small mb-3">@User.AccountName()</div>
+            <a class="btn btn-outline-secondary btn-sm w-100"
+               asp-area="MicrosoftIdentity" asp-controller="Account" asp-action="SignOut">Sign out</a>
+        </div>
+    </span>
+}
+else
+{
+    <a class="nav-link" asp-area="MicrosoftIdentity" asp-controller="Account" asp-action="SignIn"
+       asp-route-redirectUri="@(Context.Request.Path + Context.Request.QueryString)">Sign in</a>
+}

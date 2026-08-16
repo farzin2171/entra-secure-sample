@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Net;
 using System.Text;
 using Microsoft.Playwright;
 
@@ -104,7 +105,9 @@ public sealed class SampleAppsFixture : IAsyncLifetime
         startInfo.ArgumentList.Add(Path.Combine(_repoRoot, relativeProjectPath));
         startInfo.ArgumentList.Add("--no-launch-profile");
         startInfo.EnvironmentVariables["ASPNETCORE_URLS"] = url;
-        startInfo.EnvironmentVariables["ASPNETCORE_ENVIRONMENT"] = "Development";
+        // UiTest (not Development): activates each process's test-only authentication bypass
+        // (Program.cs, research.md R5 addendum) — no live Entra ID tenant is available here.
+        startInfo.EnvironmentVariables["ASPNETCORE_ENVIRONMENT"] = "UiTest";
         foreach (var (key, value) in environment)
         {
             startInfo.EnvironmentVariables[key] = value;
@@ -145,7 +148,10 @@ public sealed class SampleAppsFixture : IAsyncLifetime
             try
             {
                 var response = await http.GetAsync(url);
-                if (response.IsSuccessStatusCode)
+                // Pre-existing gap from Phase 3a: every API endpoint now requires a token, so
+                // the liveness probe against a real endpoint can never see 2xx. A 401 still
+                // proves the process is up and answering HTTP, which is all this check needs.
+                if (response.IsSuccessStatusCode || response.StatusCode == HttpStatusCode.Unauthorized)
                 {
                     return;
                 }

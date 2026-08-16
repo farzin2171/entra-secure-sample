@@ -1,4 +1,5 @@
 using EntraSample.Events.Client.Authentication;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -15,6 +16,12 @@ public static class ServiceCollectionExtensions
 {
     /// <summary>The configuration key holding the API's absolute base address.</summary>
     public const string BaseUrlKey = "EventsApi:BaseUrl";
+
+    /// <summary>The configuration key holding the delegated scopes requested for a signed-in user.</summary>
+    public const string ScopesKey = "EventProgramsApi:Scopes";
+
+    /// <summary>The configuration key holding the app-only scope requested for an anonymous visitor.</summary>
+    public const string AppOnlyScopeKey = "EventProgramsApi:AppOnlyScope";
 
     /// <summary>
     /// Registers <see cref="IEventProgramApiClient"/> as a typed client. Fails at startup —
@@ -42,7 +49,27 @@ public static class ServiceCollectionExtensions
                 "address such as https://localhost:7001 (FR-118).");
         }
 
-        services.AddTransient<ApiTokenHandler>();
+        var delegatedScopes = configuration.GetSection(ScopesKey).Get<string[]>();
+        if (delegatedScopes is null or [])
+        {
+            throw new InvalidOperationException(
+                $"Configuration value '{ScopesKey}' is missing or empty. Set it to the delegated scopes " +
+                "requested for the Event Programs API on behalf of a signed-in user (FR-019).");
+        }
+
+        var appOnlyScope = configuration[AppOnlyScopeKey];
+        if (string.IsNullOrWhiteSpace(appOnlyScope))
+        {
+            throw new InvalidOperationException(
+                $"Configuration value '{AppOnlyScopeKey}' is missing. Set it to the API's client-credentials " +
+                "'.default' scope, used so an anonymous visitor can still read the catalogue (FR-019).");
+        }
+
+        services.AddHttpContextAccessor();
+        services.AddTransient<ApiTokenHandler>(serviceProvider => new ApiTokenHandler(
+            serviceProvider.GetRequiredService<IHttpContextAccessor>(),
+            delegatedScopes,
+            appOnlyScope));
 
         services.AddHttpClient<IEventProgramApiClient, EventProgramApiClient>(client =>
             {

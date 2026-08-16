@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using EntraSample.Events.Contracts;
 using Microsoft.Extensions.Logging;
+using Microsoft.Identity.Client;
 
 namespace EntraSample.Events.Client;
 
@@ -12,7 +13,11 @@ namespace EntraSample.Events.Client;
 /// <see cref="ApiResult"/> (research R6). Transport failures, timeouts, 5xx responses, and
 /// malformed bodies are caught, logged, and returned as <c>Unavailable</c>; no
 /// <see cref="HttpRequestException"/>, status code, or raw payload ever escapes (FR-116).
-/// Caller-initiated cancellation is the single exception: it propagates.
+/// Caller-initiated cancellation and <see cref="MsalUiRequiredException"/> (raised by
+/// <c>ApiTokenHandler</c> when re-authentication or consent is needed) both propagate instead —
+/// the latter must reach <c>AuthorizeForScopesAttribute</c> on the Web controller so it can
+/// re-challenge the user, rather than being reported as a generic <c>Unavailable</c> (FR-009,
+/// FR-016).
 /// </summary>
 public sealed class EventProgramApiClient : IEventProgramApiClient
 {
@@ -137,6 +142,10 @@ public sealed class EventProgramApiClient : IEventProgramApiClient
         {
             throw;
         }
+        catch (MsalUiRequiredException)
+        {
+            throw;
+        }
         catch (Exception exception)
         {
             _logger.LogWarning(exception, "Event Programs API request failed at the transport layer.");
@@ -174,6 +183,10 @@ public sealed class EventProgramApiClient : IEventProgramApiClient
             response = await _http.SendAsync(request, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (MsalUiRequiredException)
         {
             throw;
         }

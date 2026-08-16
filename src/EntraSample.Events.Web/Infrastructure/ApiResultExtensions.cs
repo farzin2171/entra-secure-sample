@@ -42,13 +42,20 @@ public static class ApiResultExtensions
     /// <param name="onValidationFailure">Redisplays the form; the errors are already in ModelState when this runs.</param>
     /// <param name="onConflict">The action-specific conflict landing, given the API's plain-language message (FR-113).</param>
     /// <param name="onNotFound">Overrides the not-found page where absence is benign — deleting what is already gone is done, not an error.</param>
+    /// <param name="onForbidden">
+    /// Redisplays the current page with a "not permitted" message and the submitted input intact
+    /// (FR-317, contracts/forbidden-handling.md). Omitted by read actions the API cannot forbid
+    /// for an authenticated caller; write actions supply it. Without one, the existing 403 +
+    /// <c>AccessDenied</c> default applies unchanged.
+    /// </param>
     public static IActionResult ToActionResult(
         this ApiResult result,
         Controller controller,
         Func<IActionResult> onSuccess,
         Func<IActionResult>? onValidationFailure = null,
         Func<string, IActionResult>? onConflict = null,
-        Func<IActionResult>? onNotFound = null)
+        Func<IActionResult>? onNotFound = null,
+        Func<IActionResult>? onForbidden = null)
     {
         if (result.IsSuccess)
         {
@@ -79,10 +86,8 @@ public static class ApiResultExtensions
 
         if (result.IsForbidden)
         {
-            // Unreachable until Phase 3 gives the API someone to forbid; the arm exists now for
-            // the same reason IEventProgramAuthorizationContext does (plan, Design Highlights).
             controller.Response.StatusCode = StatusCodes.Status403Forbidden;
-            return controller.View("AccessDenied");
+            return onForbidden is not null ? onForbidden() : controller.View("AccessDenied");
         }
 
         controller.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
