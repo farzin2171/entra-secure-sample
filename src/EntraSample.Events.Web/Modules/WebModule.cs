@@ -14,8 +14,9 @@ public sealed class WebModule : Module
     /// <param name="builder">The container builder to register into.</param>
     protected override void Load(ContainerBuilder builder)
     {
-        // Phase 3 swaps this single registration for a claims-backed implementation.
-        builder.RegisterType<AllowAllUserPermissions>()
+        // Phase 3b: the claims-backed implementation, reading the API access token's roles
+        // claim (research.md R1). AllowAllUserPermissions remains for reference/tests.
+        builder.RegisterType<ClaimsUserPermissions>()
             .As<IUserPermissions>()
             .InstancePerLifetimeScope();
     }

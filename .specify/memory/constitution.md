@@ -3,7 +3,7 @@
 Non-negotiable principles. Every plan, task list, and implementation is checked against this
 document. A plan that violates any article must be revised, not justified.
 
-**Version**: 1.1.0 | **Ratified**: 2026-08-09 | **Last amended**: 2026-08-10
+**Version**: 1.2.0 | **Ratified**: 2026-08-09 | **Last amended**: 2026-08-13
 
 ---
 
@@ -107,8 +107,9 @@ self-contained demonstration of Entra ID integration. However:
 
 This is teaching code. Therefore:
 
-- It must run with `dotnet run` and zero external dependencies in Phase 1 — no database, no
-  container, no tenant.
+- Phases 1 and 2 run with `dotnet run` and no external dependencies. Phase 3 requires an Entra ID
+  tenant and is documented as such. Every phase boundary is a commit that runs green on its own
+  terms, and the pre-Phase-3 tag remains runnable by a reader without a tenant.
 - Persistence is EF Core InMemory, seeded at startup with realistic sample data.
 - Clarity outweighs cleverness. A reader should follow Controller → Service → Repository →
   DbContext in one pass.
@@ -135,3 +136,4 @@ conflict, it stops and surfaces the conflict rather than choosing.
 |---|---|---|
 | 1.0.0 | 2026-08-09 | Initial ratification |
 | 1.1.0 | 2026-08-10 | Article I addendum — Shared Contracts: fifth assembly `EntraSample.Events.Contracts` for wire-format DTOs; `Web` forbidden from referencing any server assembly (prerequisite for feature `002-events-web-client`) |
+| 1.2.0 | 2026-08-13 | Article IX amended: Phase 3 is exempted from the zero-external-dependencies rule and requires an Entra ID tenant, since Phase 3b (delegated sign-in) cannot run without one; the pre-Phase-3 tag remains runnable without a tenant (prerequisite for feature `004-web-entra-auth`) |

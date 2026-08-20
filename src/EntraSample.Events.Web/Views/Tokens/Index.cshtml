@@ -1,0 +1,80 @@
+@model TokenInfoViewModel
+@*
+    Web layer: the in-app equivalent of pasting a token into jwt.ms (quickstart.md already points
+    readers there) — raw claims and tokens for the signed-in session, for learning/demo purposes
+    only. A production application has no business rendering bearer tokens into HTML.
+*@
+@{
+    ViewData["Title"] = "My tokens";
+}
+
+<h1 class="mb-2">My tokens</h1>
+<p class="text-body-secondary">
+    For learning and demo purposes only: the raw claims and tokens Entra ID issued for your
+    session. Never render bearer tokens like this in a production application.
+</p>
+
+<h2 class="h4 mt-4">Signed-in identity (ID token claims)</h2>
+@if (Model.IdTokenClaims.Count == 0)
+{
+    <p class="text-body-secondary">No claims available.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-sm table-striped">
+            <thead>
+                <tr><th>Claim</th><th>Value</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var claim in Model.IdTokenClaims)
+                {
+                    <tr>
+                        <td class="text-nowrap">@claim.Type</td>
+                        <td class="text-break">@claim.Value</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@if (Model.IdToken is not null)
+{
+    <h3 class="h6">Raw ID token</h3>
+    <pre class="p-2 bg-body-tertiary text-break" style="white-space: pre-wrap;">@Model.IdToken</pre>
+}
+else
+{
+    <p class="text-body-secondary"><em>The raw ID token is not available in this session.</em></p>
+}
+
+<h2 class="h4 mt-4">Event Programs API access token</h2>
+@if (Model.AccessTokenError is not null)
+{
+    <div class="alert alert-warning">@Model.AccessTokenError</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-sm table-striped">
+            <thead>
+                <tr><th>Claim</th><th>Value</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var claim in Model.AccessTokenClaims)
+                {
+                    <tr>
+                        <td class="text-nowrap">@claim.Type</td>
+                        <td class="text-break">@claim.Value</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <h3 class="h6">Raw access token</h3>
+    <pre class="p-2 bg-body-tertiary text-break" style="white-space: pre-wrap;">@Model.AccessToken</pre>
+}
+
+<a class="btn btn-outline-secondary" asp-controller="EventPrograms" asp-action="Index">Back to the catalogue</a>

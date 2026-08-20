@@ -114,15 +114,40 @@ public class ApiResultExtensionsTests
     }
 
     [Fact]
-    public void ToActionResult_Forbidden_RendersAccessDenied()
+    public void ToActionResult_Forbidden_WithoutOnForbidden_RendersAccessDenied()
     {
-        // Unreachable until Phase 3; the arm must already exist and behave (plan.md).
+        // The existing default is unchanged for call sites that supply no onForbidden.
         var controller = NewController();
 
         var actual = CallToActionResult(controller,ApiResult.Forbidden());
 
         actual.Should().BeOfType<ViewResult>().Which.ViewName.Should().Be("AccessDenied");
         controller.Response.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
+    }
+
+    [Fact]
+    public void ToActionResult_Forbidden_WithOnForbidden_InvokesItAndSetsA403()
+    {
+        // FR-317, contracts/forbidden-handling.md: a supplied onForbidden runs instead of the
+        // generic AccessDenied page, so the caller can redisplay its own page with a message and
+        // the submitted input intact.
+        var controller = NewController();
+        var expected = new ViewResult();
+        var invoked = false;
+
+        var actual = ApiResult.Forbidden().ToActionResult(
+            controller,
+            () => new OkResult(),
+            onForbidden: () =>
+            {
+                invoked = true;
+                return expected;
+            });
+
+        invoked.Should().BeTrue("the supplied onForbidden must run instead of the generic default");
+        actual.Should().BeSameAs(expected);
+        controller.Response.StatusCode.Should().Be(
+            StatusCodes.Status403Forbidden, "the status is set honestly regardless of which view renders");
     }
 
     [Fact]

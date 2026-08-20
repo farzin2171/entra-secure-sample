@@ -61,4 +61,20 @@ public class WebLayerRules
                     $"{assembly.GetName().Name} must not reference EF Core (Article II)");
         }
     }
+
+    [Fact]
+    public void ServerAssemblies_ReferenceNoIdentityProviderAssembly()
+    {
+        // FR-023: Phase 3b's Entra ID sign-in is a Web-layer (plus Client's HTTP-boundary seam)
+        // concern only; Services, Data, and Domain must stay free of it, mirroring the belt-and-
+        // braces EF Core check above.
+        foreach (var assembly in new[] { AssemblyCatalogue.Services, AssemblyCatalogue.Data, AssemblyCatalogue.Domain })
+        {
+            assembly.GetReferencedAssemblies()
+                .Select(reference => reference.Name)
+                .Should().NotContain(
+                    name => name!.StartsWith("Microsoft.Identity", StringComparison.Ordinal),
+                    $"{assembly.GetName().Name} must not reference an identity-provider-specific type (FR-023)");
+        }
+    }
 }

@@ -9,6 +9,7 @@ using EntraSample.Events.Services.Authorization;
 using EntraSample.Events.Services.Modules;
 using FluentValidation;
 using FluentValidation.AspNetCore;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -83,8 +84,24 @@ builder.Services.AddOpenApi(options =>
 // FallbackPolicy applies to every action that carries no explicit authorization metadata of
 // its own, so authentication is enforced globally from here even before per-action
 // [RequiredScopeOrAppPermission] attributes exist (research.md R1).
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddMicrosoftIdentityWebApi(builder.Configuration.GetSection("AzureAd"));
+if (builder.Environment.IsEnvironment("UiTest"))
+{
+    // TEST-ONLY, and only under this one named environment (research.md R5 addendum, feature
+    // 004-web-entra-auth): EntraSample.Events.Web.UiTests drives this real process end to end
+    // without a live Entra ID tenant. UiTestBearerAuthenticationHandler trusts whatever roles
+    // claims the Web app's matching UiTestTokenAcquisition put in the bearer token, without
+    // validating a signature. Never reached when ASPNETCORE_ENVIRONMENT is Development or
+    // Production.
+    builder.Services.AddAuthentication(UiTestBearerAuthenticationHandler.SchemeName)
+        .AddScheme<AuthenticationSchemeOptions, UiTestBearerAuthenticationHandler>(
+            UiTestBearerAuthenticationHandler.SchemeName, _ => { });
+}
+else
+{
+    builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+        .AddMicrosoftIdentityWebApi(builder.Configuration.GetSection("AzureAd"));
+}
+
 builder.Services.AddAuthorization(options =>
     options.FallbackPolicy = new AuthorizationPolicyBuilder()
         .RequireAuthenticatedUser()

@@ -10,3 +10,30 @@ html {
         font-size: 16px;
     }
 }
+
+/* The signed-in identity control (_UserNav.cshtml, FR-011/FR-013): a fixed-size, legible
+   avatar; its menu opens on hover as well as on click, so "hover or open" (spec User Story 2)
+   works even before bootstrap.bundle.min.js finishes loading. */
+.user-nav__avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background-color: var(--bs-primary);
+    color: #fff;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+.user-nav .dropdown-menu {
+    display: none;
+}
+
+.user-nav:hover .dropdown-menu,
+.user-nav:focus-within .dropdown-menu,
+.user-nav .dropdown-menu.show {
+    display: block;
+}

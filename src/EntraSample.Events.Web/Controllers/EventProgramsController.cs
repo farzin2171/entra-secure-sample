@@ -3,7 +3,9 @@ using EntraSample.Events.Contracts;
 using EntraSample.Events.Web.Infrastructure;
 using EntraSample.Events.Web.Models;
 using EntraSample.Events.Web.Security;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Identity.Web;
 
 namespace EntraSample.Events.Web.Controllers;
 
@@ -12,8 +14,12 @@ namespace EntraSample.Events.Web.Controllers;
 /// <see cref="IEventProgramApiClient"/> only (Constitution Article IV analogue) — no
 /// HttpClient, handler, or HTTP type appears here. Every action is a total switch over the
 /// <see cref="ApiResult"/> outcomes, because the API's failure modes are expected traffic
-/// (research R6).
+/// (research R6). <see cref="Index"/> and <see cref="Details"/> stay anonymous-reachable
+/// (FR-004); every write action requires sign-in. The controller-level
+/// <see cref="AuthorizeForScopesAttribute"/> re-challenges on missing consent or session expiry
+/// instead of throwing (FR-009, research.md R3).
 /// </summary>
+[AuthorizeForScopes(ScopeKeySection = "EventProgramsApi:ScopesForConsent")]
 public class EventProgramsController : Controller
 {
     private readonly IEventProgramApiClient _client;
@@ -21,7 +27,7 @@ public class EventProgramsController : Controller
 
     /// <summary>Creates the controller.</summary>
     /// <param name="client">The typed client — the web app's only route to data.</param>
-    /// <param name="permissions">The per-user gating seam; permissive until Phase 3.</param>
+    /// <param name="permissions">The per-user gating seam; claims-backed as of Phase 3b.</param>
     public EventProgramsController(IEventProgramApiClient client, IUserPermissions permissions)
     {
         _client = client;
@@ -37,6 +43,7 @@ public class EventProgramsController : Controller
     /// <param name="page">The 1-based page number.</param>
     /// <param name="pageSize">The page size; honoured from shared addresses, no UI control.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
+    [AllowAnonymous]
     [HttpGet("/")]
     [HttpGet("/event-programs")]
     public async Task<IActionResult> Index(
@@ -61,6 +68,8 @@ public class EventProgramsController : Controller
     }
 
     /// <summary>The empty create form (FR-107).</summary>
+    [Authorize]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [HttpGet("/event-programs/create")]
     public IActionResult Create()
     {
@@ -71,10 +80,13 @@ public class EventProgramsController : Controller
     /// Creates the program (FR-107): a plain form POST (FR-121, anti-forgery per FR-117),
     /// then 303 to the catalogue with a confirmation naming the program (FR-114), or the form
     /// redisplayed with the API's messages anchored to their fields and every value preserved
-    /// (FR-111, FR-112).
+    /// (FR-111, FR-112). A 403 redisplays the same form with a permission message, input intact
+    /// (FR-317).
     /// </summary>
     /// <param name="form">The submitted form values.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
+    [Authorize]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [HttpPost("/event-programs/create")]
     public async Task<IActionResult> Create(
         EventProgramFormViewModel form,
@@ -92,7 +104,12 @@ public class EventProgramsController : Controller
             this,
             onSuccess: () => this.SeeOther(nameof(Index))
                 .WithSuccess($"Program \"{result.Value!.Title}\" was created."),
-            onValidationFailure: () => View(form));
+            onValidationFailure: () => View(form),
+            onForbidden: () =>
+            {
+                ModelState.AddModelError(string.Empty, "Your account does not have permission to create programs.");
+                return View(form);
+            });
     }
 
     /// <summary>
@@ -101,6 +118,7 @@ public class EventProgramsController : Controller
     /// </summary>
     /// <param name="id">The program's identifier; a non-identifier address never reaches here.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
+    [AllowAnonymous]
     [HttpGet("/event-programs/{id:guid}")]
     public async Task<IActionResult> Details(Guid id, CancellationToken cancellationToken = default)
     {
@@ -132,6 +150,8 @@ public class EventProgramsController : Controller
     /// </summary>
     /// <param name="id">The program's identifier.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
+    [Authorize]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [HttpGet("/event-programs/{id:guid}/edit")]
     public async Task<IActionResult> Edit(Guid id, CancellationToken cancellationToken = default)
     {
@@ -153,6 +173,8 @@ public class EventProgramsController : Controller
     /// <param name="id">The program's identifier.</param>
     /// <param name="form">The submitted form values.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
+    [Authorize]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [HttpPost("/event-programs/{id:guid}/edit")]
     public async Task<IActionResult> Edit(
         Guid id,
@@ -170,7 +192,12 @@ public class EventProgramsController : Controller
             onSuccess: () => this.SeeOther(nameof(Index))
                 .WithSuccess($"Program \"{form.Title}\" was updated."),
             onValidationFailure: () => View(form),
-            onConflict: message => this.SeeOther(nameof(Details), new { id }).WithWarning(message));
+            onConflict: message => this.SeeOther(nameof(Details), new { id }).WithWarning(message),
+            onForbidden: () =>
+            {
+                ModelState.AddModelError(string.Empty, "Your account does not have permission to edit this program.");
+                return View(form);
+            });
     }
 
     /// <summary>
@@ -181,6 +208,8 @@ public class EventProgramsController : Controller
     /// </summary>
     /// <param name="id">The program's identifier.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
+    [Authorize]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [HttpPost("/event-programs/{id:guid}/publish")]
     public async Task<IActionResult> Publish(Guid id, CancellationToken cancellationToken = default)
     {
@@ -189,7 +218,9 @@ public class EventProgramsController : Controller
             this,
             onSuccess: () => this.SeeOther(nameof(Details), new { id })
                 .WithSuccess("The program is now published."),
-            onConflict: message => this.SeeOther(nameof(Details), new { id }).WithWarning(message));
+            onConflict: message => this.SeeOther(nameof(Details), new { id }).WithWarning(message),
+            onForbidden: () => this.SeeOther(nameof(Details), new { id })
+                .WithWarning("Your account does not have permission to publish this program."));
     }
 
     /// <summary>
@@ -199,6 +230,8 @@ public class EventProgramsController : Controller
     /// </summary>
     /// <param name="id">The program's identifier.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
+    [Authorize]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [HttpGet("/event-programs/{id:guid}/cancel")]
     public async Task<IActionResult> Cancel(Guid id, CancellationToken cancellationToken = default)
     {
@@ -212,6 +245,8 @@ public class EventProgramsController : Controller
     /// </summary>
     /// <param name="id">The program's identifier.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
+    [Authorize]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [HttpPost("/event-programs/{id:guid}/cancel")]
     public async Task<IActionResult> CancelConfirmed(Guid id, CancellationToken cancellationToken = default)
     {
@@ -220,7 +255,9 @@ public class EventProgramsController : Controller
             this,
             onSuccess: () => this.SeeOther(nameof(Details), new { id })
                 .WithSuccess("The program is now cancelled."),
-            onConflict: message => this.SeeOther(nameof(Details), new { id }).WithWarning(message));
+            onConflict: message => this.SeeOther(nameof(Details), new { id }).WithWarning(message),
+            onForbidden: () => this.SeeOther(nameof(Details), new { id })
+                .WithWarning("Your account does not have permission to cancel this program."));
     }
 
     /// <summary>
@@ -229,6 +266,8 @@ public class EventProgramsController : Controller
     /// </summary>
     /// <param name="id">The program's identifier.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
+    [Authorize]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [HttpGet("/event-programs/{id:guid}/delete")]
     public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken = default)
     {
@@ -244,6 +283,8 @@ public class EventProgramsController : Controller
     /// </summary>
     /// <param name="id">The program's identifier.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
+    [Authorize]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [HttpPost("/event-programs/{id:guid}/delete")]
     public async Task<IActionResult> DeleteConfirmed(Guid id, CancellationToken cancellationToken = default)
     {
@@ -252,6 +293,8 @@ public class EventProgramsController : Controller
             this,
             onSuccess: () => this.SeeOther(nameof(Index)).WithSuccess("The program was deleted."),
             onNotFound: () => this.SeeOther(nameof(Index))
-                .WithWarning("The program had already been removed."));
+                .WithWarning("The program had already been removed."),
+            onForbidden: () => this.SeeOther(nameof(Index))
+                .WithWarning("Your account does not have permission to delete this program."));
     }
 }
